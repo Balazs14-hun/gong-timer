@@ -41,11 +41,19 @@
           <button type="button" class="chip" data-sec="180">3m</button>
         </div>
 
-        <div class="row">
-          <label class="label" for="sound">Sound</label>
+        <div class="row sound-row">
+          <label class="label" for="start-sound">Start sound</label>
           <div class="sound">
-            <select id="sound"></select>
-            <button type="button" class="preview" id="preview">▶ Preview</button>
+            <select id="start-sound"></select>
+            <button type="button" class="preview" id="preview-start" aria-label="Preview start sound">▶ Preview</button>
+          </div>
+        </div>
+
+        <div class="row sound-row">
+          <label class="label" for="end-sound">End sound</label>
+          <div class="sound">
+            <select id="end-sound"></select>
+            <button type="button" class="preview" id="preview-end" aria-label="Preview end sound">▶ Preview</button>
           </div>
         </div>
       </fieldset>

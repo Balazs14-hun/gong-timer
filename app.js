@@ -5,7 +5,7 @@
   const STORAGE_KEY = 'gongTimer.settings';
   const MIN_SEC = 5;
   const MAX_SEC = 60 * 60;
-  const DEFAULTS = { durationSec: 60, sound: 'deep-gong' };
+  const DEFAULTS = { durationSec: 60, startSound: 'deep-gong', endSound: 'deep-gong' };
   const SOUNDS = window.GongSounds;
 
   const $ = (id) => document.getElementById(id);
@@ -17,8 +17,11 @@
   const settingsEl = $('settings');
   const minutesIn = $('minutes');
   const secondsIn = $('seconds');
-  const soundSel = $('sound');
-  const previewBtn = $('preview');
+  // Each sound slot: its settings key, its <select> and its preview button.
+  const SLOTS = [
+    { key: 'startSound', select: $('start-sound'), preview: $('preview-start') },
+    { key: 'endSound', select: $('end-sound'), preview: $('preview-end') },
+  ];
   const chips = Array.from(document.querySelectorAll('.chip'));
 
   // ---------- Persistence ----------
@@ -41,7 +44,12 @@
     const s = { ...DEFAULTS };
     if (raw && typeof raw === 'object') {
       if (raw.durationSec != null) s.durationSec = clampDuration(raw.durationSec);
-      if (findSound(raw.sound)) s.sound = raw.sound;
+      // Older versions stored one `sound` for both; use it as the fallback.
+      const legacy = findSound(raw.sound) ? raw.sound : null;
+      for (const key of ['startSound', 'endSound']) {
+        if (findSound(raw[key])) s[key] = raw[key];
+        else if (legacy) s[key] = legacy;
+      }
     }
     return s;
   }
@@ -102,8 +110,8 @@
   }
 
   let previewGain = null;
-  function preview() {
-    const sound = findSound(settings.sound);
+  function preview(soundId) {
+    const sound = findSound(soundId);
     unlockAudio().then((a) => {
       if (!a) return;
       silence(previewGain); // don't stack repeated previews
@@ -118,14 +126,17 @@
 
   let state = 'idle';
   let endTime = 0; // performance.now() timestamp when the round ends
-  let round = null; // { gain, endScheduled, cancelled, sound }
+  let round = null; // { gain, endScheduled, cancelled, startSound, endSound }
   let rafId = 0;
   let backupTimer = 0;
 
   function startRound() {
     if (round && state === 'running') cancelRound();
     // A finished round's end gong keeps ringing out naturally on Restart.
-    const r = { gain: null, endScheduled: false, cancelled: false, sound: findSound(settings.sound) };
+    const r = {
+      gain: null, endScheduled: false, cancelled: false,
+      startSound: findSound(settings.startSound), endSound: findSound(settings.endSound),
+    };
     round = r;
     endTime = performance.now() + settings.durationSec * 1000;
     setState('running');
@@ -136,12 +147,12 @@
       r.gain = ctx.createGain();
       r.gain.connect(a.master);
       const now = ctx.currentTime;
-      r.sound.play(ctx, r.gain, now + 0.01);
+      r.startSound.play(ctx, r.gain, now + 0.01);
       // Schedule the end gong on the audio clock, aligned to endTime, so it
       // fires on time even if the tab is in the background.
       const remaining = (endTime - performance.now()) / 1000;
       if (remaining > 0.05) {
-        r.sound.play(ctx, r.gain, now + remaining);
+        r.endSound.play(ctx, r.gain, now + remaining);
         r.endScheduled = true;
       }
     });
@@ -171,7 +182,7 @@
     if (round && !round.endScheduled && !round.cancelled) {
       const r = round;
       const a = getAudio();
-      if (a && r.gain) r.sound.play(a.ctx, r.gain, a.ctx.currentTime + 0.01);
+      if (a && r.gain) r.endSound.play(a.ctx, r.gain, a.ctx.currentTime + 0.01);
       r.endScheduled = true;
     }
     setState('finished');
@@ -271,7 +282,7 @@
   function renderSettings() {
     minutesIn.value = Math.floor(settings.durationSec / 60);
     secondsIn.value = String(settings.durationSec % 60).padStart(2, '0');
-    soundSel.value = settings.sound;
+    for (const slot of SLOTS) slot.select.value = settings[slot.key];
     for (const c of chips) {
       c.setAttribute('aria-pressed', String(Number(c.dataset.sec) === settings.durationSec));
     }
@@ -286,7 +297,6 @@
 
   primaryBtn.addEventListener('click', primaryAction);
   resetBtn.addEventListener('click', stop);
-  previewBtn.addEventListener('click', preview);
 
   function setDuration(sec) {
     settings.durationSec = clampDuration(sec);
@@ -313,18 +323,21 @@
     input.addEventListener('focus', () => input.select());
   }
 
-  for (const s of SOUNDS) {
-    const opt = document.createElement('option');
-    opt.value = s.id;
-    opt.textContent = s.name;
-    soundSel.appendChild(opt);
+  for (const slot of SLOTS) {
+    for (const s of SOUNDS) {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.name;
+      slot.select.appendChild(opt);
+    }
+    slot.select.addEventListener('change', () => {
+      if (!findSound(slot.select.value)) return;
+      settings[slot.key] = slot.select.value;
+      saveSettings();
+      if (state === 'finished') stop();
+    });
+    slot.preview.addEventListener('click', () => preview(settings[slot.key]));
   }
-  soundSel.addEventListener('change', () => {
-    if (!findSound(soundSel.value)) return;
-    settings.sound = soundSel.value;
-    saveSettings();
-    if (state === 'finished') stop();
-  });
 
   // Space starts / stops / restarts, unless typing in a field or on another button.
   function isSpaceForUs(e) {

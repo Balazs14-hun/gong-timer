@@ -95,6 +95,62 @@
     return out;
   }
 
+  // Temple Bell struck several times in quick succession, like a ringing alarm.
+  const ROLL_STRIKES = 8;
+  const ROLL_GAP = 0.22; // seconds between strikes
+
+  function playTempleBellRoll(ctx, destination, when) {
+    const out = output(ctx, destination, 0.2);
+    const base = 330;
+    const partials = [[1, 1.0, 5], [2.0, 0.5, 4], [2.76, 0.35, 3], [5.4, 0.2, 1.8], [8.9, 0.1, 1.2]];
+    for (let i = 0; i < ROLL_STRIKES; i++) {
+      const last = i === ROLL_STRIKES - 1;
+      // The final strike comes after a short breath so it reads as the closing hit.
+      const t = when + i * ROLL_GAP + (last ? 0.15 : 0);
+      // Slightly uneven hits sound hand-played rather than mechanical;
+      // the last one is the strongest.
+      const accent = last ? 1.1 : i === 0 ? 1 : 0.8 + 0.15 * Math.sin(i * 2.3);
+      // Short, damped tails on the roll; the final strike rings out much longer.
+      const tail = last ? 1.6 : 0.3;
+      for (const [ratio, amp, decay] of partials) {
+        partial(ctx, out, t, base * ratio, amp * accent, Math.max(0.6, decay * tail));
+      }
+      strike(ctx, out, t, 'bandpass', 3000, 1.2, 0.5 * accent, 0.06);
+    }
+    return out;
+  }
+
+  // Big Chinese chau / "Shaolin" gong: higher than Deep Gong, long ring, and a
+  // bloom where upper partials swell in after the hit and shimmer as they fade.
+  function playShaolinGong(ctx, destination, when) {
+    const out = output(ctx, destination, 0.3);
+    const base = 165;
+    // [ratio, amp, decay, attack, detune Hz for a beating twin (0 = none)]
+    const partials = [
+      [1, 1.0, 12, 0.01, 0.7],
+      [1.52, 0.55, 11, 0.01, 1.1],
+      [2.11, 0.4, 10, 0.25, 1.6],
+      [2.93, 0.32, 9, 0.6, 2.2],
+      [3.87, 0.26, 8, 0.9, 2.8],
+      [5.02, 0.18, 6.5, 1.2, 3.5],
+      [6.41, 0.12, 5, 1.4, 0],
+      [8.3, 0.07, 3.5, 1.5, 0],
+    ];
+    for (const [ratio, amp, decay, attack, beat] of partials) {
+      const f = base * ratio;
+      const opts = { attack, pitchDrop: 0.01 };
+      if (beat) {
+        partial(ctx, out, when, f, amp * 0.6, decay, opts);
+        partial(ctx, out, when, f + beat, amp * 0.6, decay, opts);
+      } else {
+        partial(ctx, out, when, f, amp, decay, opts);
+      }
+    }
+    // Soft, padded mallet: a dull low thump rather than a click.
+    strike(ctx, out, when, 'lowpass', 600, 0.7, 0.8, 0.35);
+    return out;
+  }
+
   function playSingingBowl(ctx, destination, when) {
     const out = output(ctx, destination, 0.3);
     const base = 220;
@@ -121,7 +177,9 @@
 
   window.GongSounds = [
     { id: 'deep-gong', name: 'Deep Gong', play: playDeepGong },
+    { id: 'shaolin-gong', name: 'Shaolin Gong', play: playShaolinGong },
     { id: 'temple-bell', name: 'Temple Bell', play: playTempleBell },
+    { id: 'temple-bell-roll', name: 'Temple Bell ×8', play: playTempleBellRoll },
     { id: 'singing-bowl', name: 'Singing Bowl', play: playSingingBowl },
     { id: 'chime', name: 'Chime', play: playChime },
   ];

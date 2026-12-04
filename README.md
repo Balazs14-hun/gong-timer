@@ -7,10 +7,11 @@ A small countdown timer for party games. Press **Start**: a gong sounds and the 
 ## Features
 
 - One countdown, 1 minute by default, adjustable in minutes and seconds (5 s to 60 min), with quick 30s / 1m / 2m / 3m chips.
-- Four gong sounds (Deep Gong, Temple Bell, Singing Bowl, Chime), all synthesized with the Web Audio API. No audio files.
+- Six gong sounds (Deep Gong, Shaolin Gong, Temple Bell, Temple Bell ×8, Singing Bowl, Chime), all synthesized with the Web Audio API. No audio files.
 - The end gong is scheduled on the audio clock, so it rings on time even if the tab is in the background.
 - Keeps the screen awake during a round where the browser supports the Wake Lock API.
-- Remembers your sound and duration in `localStorage`.
+- Separate start and end sounds, each with its own preview.
+- Remembers your sounds and duration in `localStorage`.
 - Space starts, stops and restarts on desktop.
 
 No sound on iPhone? Check the ring/silent switch.
