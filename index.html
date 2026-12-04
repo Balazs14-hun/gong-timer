@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d12">
+  <meta name="description" content="A countdown timer for party games that sounds a gong at the start and the end.">
+  <title>Gong Timer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%23f5b301'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23b07d00'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app" id="app" data-state="idle">
+    <section class="clock">
+      <div class="display" id="display" role="timer" aria-label="Time remaining">01:00</div>
+      <p class="status" id="status" aria-live="polite">Ready</p>
+    </section>
+
+    <section class="controls">
+      <div class="buttons">
+        <button type="button" class="primary" id="primary">Start</button>
+        <button type="button" class="secondary" id="reset" hidden>Reset</button>
+      </div>
+
+      <fieldset class="settings" id="settings">
+        <legend class="visually-hidden">Settings</legend>
+
+        <div class="row">
+          <span class="label" id="duration-label">Duration</span>
+          <div class="duration" role="group" aria-labelledby="duration-label">
+            <input type="number" id="minutes" inputmode="numeric" min="0" max="60" step="1" aria-label="Minutes">
+            <span class="sep" aria-hidden="true">:</span>
+            <input type="number" id="seconds" inputmode="numeric" min="0" max="59" step="1" aria-label="Seconds">
+          </div>
+        </div>
+
+        <div class="chips" role="group" aria-label="Quick durations">
+          <button type="button" class="chip" data-sec="30">30s</button>
+          <button type="button" class="chip" data-sec="60">1m</button>
+          <button type="button" class="chip" data-sec="120">2m</button>
+          <button type="button" class="chip" data-sec="180">3m</button>
+        </div>
+
+        <div class="row">
+          <label class="label" for="sound">Sound</label>
+          <div class="sound">
+            <select id="sound"></select>
+            <button type="button" class="preview" id="preview">▶ Preview</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <p class="hint">No sound on iPhone? Check the silent switch.</p>
+    </section>
+  </main>
+
+  <script src="sounds.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
